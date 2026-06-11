@@ -5,6 +5,8 @@ import { readWorks, writeWorks } from "../storage/indexedDb";
 import type { CraftWork } from "../types/work";
 import { filterWorks, type WorkFilter } from "../utils/filter";
 
+const CURRENT_USER_ID = "current-user";
+
 export const useWorkStore = defineStore("works", () => {
   const works = ref<CraftWork[]>([]);
   const filter = ref<WorkFilter>({ keyword: "", type: "all", difficulty: "all", sort: "latest", onlyCollected: false });
@@ -20,5 +22,26 @@ export const useWorkStore = defineStore("works", () => {
   function collect(id: string) { const item = works.value.find((w) => w.id === id); if (item) item.collected = !item.collected; persist(); }
   function follow(authorId: string) { works.value.forEach((w) => { if (w.author.id === authorId) w.author.followed = !w.author.followed; }); persist(); }
   function addWork(work: CraftWork) { works.value.unshift(work); persist(); }
-  return { works, filter, selected, displayed, hydrate, like, collect, follow, addWork };
+  function rate(id: string, score: number) {
+    const item = works.value.find((w) => w.id === id);
+    if (!item) return;
+    const existing = item.ratings.find((r) => r.userId === CURRENT_USER_ID);
+    if (existing) {
+      existing.score = score;
+      existing.createdAt = new Date().toISOString();
+    } else {
+      item.ratings.push({ userId: CURRENT_USER_ID, score, createdAt: new Date().toISOString() });
+    }
+    item.ratingCount = item.ratings.length;
+    const total = item.ratings.reduce((sum, r) => sum + r.score, 0);
+    item.averageRating = Number((total / item.ratings.length).toFixed(1));
+    persist();
+  }
+  function getUserRating(id: string): number {
+    const item = works.value.find((w) => w.id === id);
+    if (!item) return 0;
+    const r = item.ratings.find((r) => r.userId === CURRENT_USER_ID);
+    return r ? r.score : 0;
+  }
+  return { works, filter, selected, displayed, hydrate, like, collect, follow, addWork, rate, getUserRating };
 });

@@ -1,6 +1,12 @@
 export type CraftType = "knit" | "wood" | "pottery" | "leather" | "paper" | "embroidery" | "other";
 export type Difficulty = "beginner" | "intermediate" | "advanced";
 
+export interface Rating {
+  userId: string;
+  score: number;
+  createdAt: string;
+}
+
 export interface Author {
   id: string;
   name: string;
@@ -22,5 +28,8 @@ export interface CraftWork {
   author: Author;
   likes: number;
   collected: boolean;
+  ratings: Rating[];
+  averageRating: number;
+  ratingCount: number;
   createdAt: string;
 }
